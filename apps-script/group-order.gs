@@ -244,6 +244,7 @@ function cleanItems_(items) {
       sweet: text_(it.sweet, 10),
       ice: text_(it.ice, 10),
       foam: it.foam === true,
+      boba: it.boba === true,
       qty: Math.min(MAX_QTY, Math.max(1, Math.floor(Number(it.qty)) || 1)),
       note: text_(it.note, 60)
     };

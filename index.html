@@ -243,7 +243,7 @@
     <div class="item-en" id="itemEn"></div>
     <div id="itemOpts"></div>
     <div class="opt"><label class="opt-l" for="itemNote">備註 <span>Note · 選填</span></label>
-      <input class="item-note" id="itemNote" type="text" maxlength="60" placeholder="誰的飲料，例：小王、業務部"></div>
+      <input class="item-note" id="itemNote" type="text" maxlength="56" placeholder="誰的飲料，例：小王、業務部"></div>
     <div class="item-foot">
       <div class="gqty"><button type="button" id="itemDec" aria-label="減少一杯">&minus;</button><input id="itemQty" type="number" min="1" max="999" inputmode="numeric" value="1" aria-label="杯數"><button type="button" id="itemInc" aria-label="增加一杯">+</button><span>杯</span></div>
       <div class="item-sum" id="itemSum">$0</div>
@@ -324,6 +324,7 @@
   // foam:true 代表此品項可加奶蓋 +$30；foam:false 不可加 (凍頂)
   // addon:true 代表是加購品 (無甜度冰度、不可再加奶蓋)
   const FOAM_PRICE = 30;
+  const BOBA_PRICE = 15;   // 波霸：每一支飲料都可以加
   const MENU=[
     {cat:"Pure Tea 純茶", en:"Dong Ding Oolong",        zh:"凍頂烏龍",       price:45, foam:false},
     {cat:"Pure Tea 純茶", en:"Four Seasons Oolong",      zh:"四季春烏龍",     price:50, foam:true},
@@ -398,9 +399,9 @@
 
   // ===== 訂單 =====
   // 每一行 = 一種規格（品項＋甜度＋冰度＋奶蓋＋備註）× 杯數，公司團訂同規格一次輸入杯數即可
-  let lines=[];   // {i, sweet, ice, foam, qty, note}
+  let lines=[];   // {i, sweet, ice, foam, boba, qty, note}
   let lastSpec={sweet:"3分甜", ice:"5分冰"};   // 下一個品項預設沿用上一次選的甜度冰度
-  const lineUnit = L => MENU[L.i].price + (L.foam?FOAM_PRICE:0);
+  const lineUnit = L => MENU[L.i].price + (L.foam?FOAM_PRICE:0) + (L.boba?BOBA_PRICE:0);
   const hasItems = () => lines.length>0;
 
   const mlist=$id('mlist');
@@ -428,10 +429,10 @@
   function mergedLines(src){
     const out=[], map=new Map(); let total=0, cups=0;
     (src||lines).forEach(L=>{
-      const m=MENU[L.i], key=[L.i,L.sweet,L.ice,L.foam].join('|');
+      const m=MENU[L.i], key=[L.i,L.sweet,L.ice,L.foam,L.boba].join('|');
       let o=map.get(key);
       if(!o){
-        o={name:m.zh+(m.addon?'（加購）':'')+(L.foam?' +奶蓋':''), spec:m.addon?'':`${L.sweet}/${L.ice}`, qty:0, amount:0, notes:[]};
+        o={name:m.zh+(m.addon?'（加購）':'')+(L.foam?' +奶蓋':'')+(L.boba?' +波霸':''), spec:m.addon?'':`${L.sweet}/${L.ice}`, qty:0, amount:0, notes:[]};
         map.set(key,o); out.push(o);
       }
       const amt=lineUnit(L)*L.qty;
@@ -455,7 +456,7 @@
       const m=MENU[L.i], d=`data-li="${li}"`;
       return `<li class="cl">
         <div class="cl-main">
-          <div class="cl-name">${esc(m.zh)}${L.foam?' <em>+奶蓋</em>':''}</div>
+          <div class="cl-name">${esc(m.zh)}${L.foam?' <em>+奶蓋</em>':''}${L.boba?' <em>+波霸</em>':''}</div>
           <div class="cl-spec">${m.addon?'加購':`${L.sweet} / ${L.ice}`}${L.note?` · ${esc(L.note)}`:''}</div>
           <div class="cl-ops"><button type="button" data-act="edit" ${d}>修改</button><button type="button" data-act="del" ${d}>刪除</button></div>
         </div>
@@ -490,7 +491,7 @@
   function openItem(i,editIdx){
     const m=MENU[i], src=editIdx>=0 ? lines[editIdx] : null;
     draft = src ? Object.assign({}, src, {edit:editIdx})
-                : {i, sweet:m.fixedSweet?FIXED_SWEET:lastSpec.sweet, ice:m.fixedSweet?FIXED_ICE:lastSpec.ice, foam:false, qty:1, note:'', edit:-1};
+                : {i, sweet:m.fixedSweet?FIXED_SWEET:lastSpec.sweet, ice:m.fixedSweet?FIXED_ICE:lastSpec.ice, foam:false, boba:false, qty:1, note:'', edit:-1};
     if(m.fixedSweet){ draft.sweet=FIXED_SWEET; draft.ice=FIXED_ICE; }
     $id('itemTitle').textContent=m.zh;
     $id('itemEn').textContent=`${m.en} · $${m.price}`;
@@ -511,8 +512,9 @@
     $id('itemOpts').innerHTML = m.addon ? '' : `
       <div class="opt"><div class="opt-l">甜度 <span>Sweetness</span></div><div class="opt-c">${m.fixedSweet?`<button type="button" class="ochip wide sel" data-act="fixed">固定甜度<small>此品項甜度固定，不另調整</small></button>`:chips('sweet',SWEET)}</div></div>
       <div class="opt"><div class="opt-l">冰度 <span>Ice</span></div><div class="opt-c">${m.fixedSweet?`<button type="button" class="ochip wide sel" data-act="fixed">固定冰塊<small>此品項冰塊固定，不另調整</small></button>`:chips('ice',ICE)}</div></div>
-      ${m.foam?`<div class="opt"><div class="opt-l">加料 <span>Add-on</span></div><div class="opt-c">
-        <button type="button" class="ochip wide${draft.foam?' sel':''}" data-act="foam">${draft.foam?'✓ ':''}加奶蓋 Milk Foam +$${FOAM_PRICE}<small>僅限 3 分冰／5 分冰</small></button></div></div>`:''}`;
+      <div class="opt"><div class="opt-l">加料 <span>Add-on</span></div><div class="opt-c">
+        ${m.foam?`<button type="button" class="ochip wide${draft.foam?' sel':''}" data-act="foam">${draft.foam?'✓ ':''}加奶蓋 Milk Foam +$${FOAM_PRICE}<small>僅限 3 分冰／5 分冰</small></button>`:''}
+        <button type="button" class="ochip wide${draft.boba?' sel':''}" data-act="boba">${draft.boba?'✓ ':''}加波霸 Boba +$${BOBA_PRICE}</button></div></div>`;
     $id('itemSum').textContent='$'+(lineUnit(draft)*draft.qty).toLocaleString();
   }
   $id('itemOpts').addEventListener('click',e=>{
@@ -523,6 +525,8 @@
     else if(act==='ice'){
       if(draft.foam && !FOAM_OK_ICE.includes(val)){toast('奶蓋僅限 3 分冰、5 分冰，無法去冰 🥛');return;}
       draft.ice=val;
+    }else if(act==='boba'){
+      draft.boba=!draft.boba;
     }else if(act==='foam'){
       draft.foam=!draft.foam;
       if(draft.foam && !FOAM_OK_ICE.includes(draft.ice)){draft.ice='5分冰';toast('奶蓋僅限 3 分冰、5 分冰，已為您改成 5 分冰 🥛');}
@@ -538,16 +542,16 @@
   $id('itemNote').addEventListener('keydown',e=>{ if(e.key==='Enter') $id('itemOk').click(); });
   $id('itemOk').onclick=()=>{
     const n=parseInt($id('itemQty').value,10); draft.qty=clampQty(n>=1?n:1);
-    const L={i:draft.i, sweet:draft.sweet, ice:draft.ice, foam:draft.foam, qty:draft.qty, note:draft.note.trim()};
+    const L={i:draft.i, sweet:draft.sweet, ice:draft.ice, foam:draft.foam, boba:draft.boba, qty:draft.qty, note:draft.note.trim()};
     const edit=draft.edit;
     if(edit>=0){ lines[edit]=L; }
     else{
-      const same=lines.find(x=>x.i===L.i&&x.sweet===L.sweet&&x.ice===L.ice&&x.foam===L.foam&&x.note===L.note);
+      const same=lines.find(x=>x.i===L.i&&x.sweet===L.sweet&&x.ice===L.ice&&x.foam===L.foam&&!!x.boba===!!L.boba&&x.note===L.note);
       if(same) same.qty=clampQty(same.qty+L.qty); else lines.push(L);
     }
     if(!MENU[L.i].fixedSweet) lastSpec={sweet:L.sweet, ice:L.ice};
     closeItem(); render();
-    toast(`${edit>=0?'已更新':'已加入'}：${MENU[L.i].zh}${L.foam?' +奶蓋':''} ×${L.qty}`);
+    toast(`${edit>=0?'已更新':'已加入'}：${MENU[L.i].zh}${L.foam?' +奶蓋':''}${L.boba?' +波霸':''} ×${L.qty}`);
   };
   $id('itemClose').onclick=closeItem;
   itemMask.addEventListener('click',e=>{if(e.target===itemMask)closeItem();});
@@ -844,13 +848,17 @@
     if(j.error){ const e=new Error(j.error); e.code=j.error; throw e; }
     return j;
   }
-  const norm=items=>(items||[]).filter(L=>MENU[L.i]).map(L=>({i:+L.i,sweet:L.sweet,ice:L.ice,foam:!!L.foam,qty:+L.qty,note:L.note||''}));
+  // 揪團後端只收固定欄位，波霸用備註開頭的記號帶過去，讀回來時再還原
+  const BOBA_TAG='[波霸]';
+  const norm=items=>(items||[]).filter(L=>MENU[L.i]).map(L=>{ const n=L.note||'', t=n.startsWith(BOBA_TAG);
+    return {i:+L.i,sweet:L.sweet,ice:L.ice,foam:!!L.foam,boba:!!L.boba||t,qty:+L.qty,note:t?n.slice(BOBA_TAG.length):n}; });
+  const wire=items=>norm(items).map(L=>Object.assign({},L,{note:(L.boba?BOBA_TAG:'')+L.note}));
   const sameItems=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
   const groupUrl=()=>`${location.origin}${location.pathname}?g=${encodeURIComponent(G.id)}`;
   const hostUrl=()=>`${groupUrl()}&k=${encodeURIComponent(G.admin)}`;
   const groupClosed=()=>!!G.info && (G.info.closed || Date.now()>Date.parse(G.info.deadline));
   const fmtDT=iso=>{ const d=new Date(iso); return `${fmtMD(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
-  const itemText=L=>`${MENU[L.i].zh}${L.foam?' +奶蓋':''} ${L.sweet}/${L.ice} ×${L.qty}${L.note?`（${L.note}）`:''}`;
+  const itemText=L=>`${MENU[L.i].zh}${L.foam?' +奶蓋':''}${L.boba?' +波霸':''} ${L.sweet}/${L.ice} ×${L.qty}${L.note?`（${L.note}）`:''}`;
   const itemsTotal=items=>norm(items).reduce((s,L)=>s+lineUnit(L)*L.qty,0);
   const itemsCups=items=>norm(items).reduce((s,L)=>s+L.qty,0);
   const myEntry=()=> G.me ? G.entries.find(en=>en.id===G.me.entryId) : null;
@@ -956,7 +964,7 @@
     try{
       const j=await gApi({action:'save', id:G.id, admin:G.admin||undefined,
         entryId:G.me&&G.me.entryId, editToken:G.me&&G.me.editToken,
-        name, items:norm(lines), summary:norm(lines).map(itemText).join('、')});
+        name, items:wire(lines), summary:norm(lines).map(itemText).join('、')});
       G.me={entryId:j.entryId, editToken:j.editToken, name};
       store.set('me_'+G.id,G.me);
       applyGroup(j);
