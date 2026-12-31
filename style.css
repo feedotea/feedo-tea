@@ -178,6 +178,11 @@
   .mrow .box{width:22px;height:22px;border:2px solid var(--ink);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Special Elite';font-size:15px;color:var(--accent);background:var(--paper-light);transition:.15s;}
   .mrow.on .box{background:var(--accent);color:var(--paper);}
   .mrow .nm{flex:1;}
+  .mrow.soldout{cursor:default;}
+  .mrow.soldout:hover{background:none;}
+  .mrow.soldout .box{border-style:dashed;opacity:.4;}
+  .mrow.soldout .nm .zh,.mrow.soldout .nm .en,.mrow.soldout .pr{opacity:.4;text-decoration:line-through;}
+  .mrow .nm .so{display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid var(--accent);color:var(--accent);font-family:'Noto Serif TC',serif;font-size:12px;font-weight:600;white-space:nowrap;}
   /* 中文是掃描目標，放大當主體；英文縮小放後面，與品項彈窗同一套強弱 */
   .mrow .nm .zh{font-family:'Noto Serif TC',serif;font-weight:600;font-size:16px;}
   .mrow .nm .en{font-family:'Playfair Display',serif;font-style:italic;font-size:12.5px;color:var(--ink-soft);}

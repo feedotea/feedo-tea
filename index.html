@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Special+Elite&family=Noto+Serif+TC:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20260920e">
+<link rel="stylesheet" href="style.css?v=20261231a">
 </head>
 <body>
 <div class="gazette">
@@ -322,6 +322,7 @@
 
   // ===== 真實菜單 (要改品項/價格就改這裡) =====
   // foam:true 代表此品項可加奶蓋 +$30；foam:false 不可加 (凍頂)
+  // soldout:true 代表暫停販售（缺貨）：留在茶單上但不能點；恢復販售把它拿掉就好
   // addon:true 代表是加購品 (無甜度冰度、不可再加奶蓋)
   const FOAM_PRICE = 30;
   const BOBA_PRICE = 15;   // 波霸：每一支飲料都可以加
@@ -338,7 +339,7 @@
     {cat:"Fresh Milk Tea 鮮奶茶", en:"Earl Grey Milk Tea",           zh:"伯爵鮮奶茶",       price:60, foam:true},
     {cat:"Fresh Milk Tea 鮮奶茶", en:"Jasmine Green Milk Tea",       zh:"茉莉鮮奶茶",       price:65, foam:true},
     // 法式鮮奶茶：自家拼配茶葉加入法國巴黎調製的薰香紅茶，以純鮮奶調製。試賣期價格
-    {cat:"French Milk Tea 法式鮮奶茶", en:"Dessert",   zh:"楓糖奶油", price:85, foam:true},
+    {cat:"French Milk Tea 法式鮮奶茶", en:"Dessert",   zh:"楓糖奶油", price:85, foam:true, soldout:true},
     {cat:"French Milk Tea 法式鮮奶茶", en:"Appletree", zh:"香甜蘋果", price:75, foam:true},
     {cat:"French Milk Tea 法式鮮奶茶", en:"Earl Grey", zh:"完美伯爵", price:95, foam:true},
     {cat:"French Milk Tea 法式鮮奶茶", en:"Cookies",   zh:"奶油甜餅", price:85, foam:true},
@@ -412,10 +413,10 @@
       const h=document.createElement('li');h.className='mcat';h.textContent=m.cat;mlist.appendChild(h);lastCat=m.cat;
       if(CAT_NOTE[m.cat]){ const d=document.createElement('li');d.className='mnote';d.textContent=CAT_NOTE[m.cat];mlist.appendChild(d); }
     }
-    const li=document.createElement('li');li.className='mrow';li.dataset.i=i;
-    li.tabIndex=0; li.setAttribute('role','button');
-    li.innerHTML=`<span class="box">+</span>
-      <span class="nm"><span class="zh">${m.zh}</span> <span class="en">${m.en}</span></span>
+    const li=document.createElement('li');li.className='mrow'+(m.soldout?' soldout':'');li.dataset.i=i;
+    if(m.soldout) li.setAttribute('aria-disabled','true'); else { li.tabIndex=0; li.setAttribute('role','button'); }
+    li.innerHTML=`<span class="box">${m.soldout?'':'+'}</span>
+      <span class="nm"><span class="zh">${m.zh}</span> <span class="en">${m.en}</span>${m.soldout?' <span class="so">暫停販售 · 目前缺貨</span>':''}</span>
       <span class="pr">$${m.price}</span>`;
     mlist.appendChild(li);
   });
@@ -490,6 +491,7 @@
   let draft=null;   // 視窗中正在編輯的規格；edit = 修改第幾行（-1 = 新增）
   function openItem(i,editIdx){
     const m=MENU[i], src=editIdx>=0 ? lines[editIdx] : null;
+    if(m.soldout && !src){ toast(`${m.zh} 目前缺貨，暫停販售`); return; }
     draft = src ? Object.assign({}, src, {edit:editIdx})
                 : {i, sweet:m.fixedSweet?FIXED_SWEET:lastSpec.sweet, ice:m.fixedSweet?FIXED_ICE:lastSpec.ice, foam:false, boba:false, qty:1, note:'', edit:-1};
     if(m.fixedSweet){ draft.sweet=FIXED_SWEET; draft.ice=FIXED_ICE; }
